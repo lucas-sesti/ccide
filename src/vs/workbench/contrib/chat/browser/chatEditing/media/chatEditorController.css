@@ -59,3 +59,8 @@
 .chat-diff-change-content-widget .monaco-action-bar .action-item .action-label.codicon[class*='codicon-'] {
 	font-size: 16px;
 }
+
+.chat-editing-original-zone .view-line span {
+	display: inline-block;
+}
+

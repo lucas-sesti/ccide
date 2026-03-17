@@ -340,7 +340,7 @@ fi
 
 # Windows:
 # taskkill /F /PID <PID>
-# Or use Task Manager to end "Code - OSS"
+# Or use Task Manager to end "CC Ide"
 ```
 
 Verify it's gone:

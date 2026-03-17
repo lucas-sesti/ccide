@@ -438,6 +438,8 @@
 	font-size: 12px;
 	position: relative;
 	overflow: hidden;
+	user-select: text !important;
+	-webkit-user-select: text !important;
 }
 .chat-debug-detail-header {
 	display: flex;
@@ -648,6 +650,8 @@
 	font-family: var(--vscode-chat-font-family, monospace);
 	background: transparent;
 	outline: none;
+	user-select: text !important;
+	-webkit-user-select: text !important;
 }
 .chat-debug-message-section-content:focus {
 	outline: 1px solid var(--vscode-focusBorder);
