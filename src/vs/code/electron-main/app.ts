@@ -789,7 +789,6 @@ export class CodeApplication extends Disposable {
 
 		//#region CCIDE IPC Handlers
 
-		// oi
 		validatedIpcMain.handle(
 			"vscode:ccide-cli-run",
 			async (

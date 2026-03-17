@@ -5,7 +5,7 @@
 
 import { getTotalWidth } from '../../../../../base/browser/dom.js';
 import { Disposable, DisposableStore, MutableDisposable, toDisposable } from '../../../../../base/common/lifecycle.js';
-import { autorun, derived, IObservable, IReader, observableFromEvent, observableValue } from '../../../../../base/common/observable.js';
+import { autorun, IObservable, IReader, observableValue } from '../../../../../base/common/observable.js';
 import { isEqual } from '../../../../../base/common/resources.js';
 import { themeColorFromId } from '../../../../../base/common/themables.js';
 import { URI } from '../../../../../base/common/uri.js';
@@ -17,7 +17,7 @@ import { diffAddDecoration, diffWholeLineAddDecoration } from '../../../../../ed
 import { EditorOption } from '../../../../../editor/common/config/editorOptions.js';
 import { Range } from '../../../../../editor/common/core/range.js';
 import { IDocumentDiff } from '../../../../../editor/common/diff/documentDiffProvider.js';
-import { DetailedLineRangeMapping } from '../../../../../editor/common/diff/rangeMapping.js';
+
 import { IEditorDecorationsCollection } from '../../../../../editor/common/editorCommon.js';
 import { IModelDeltaDecoration, ITextModel, MinimapPosition, OverviewRulerLane, TrackedRangeStickiness } from '../../../../../editor/common/model.js';
 import { ModelDecorationOptions } from '../../../../../editor/common/model/textModel.js';
@@ -41,6 +41,9 @@ export class CcideModifiedEntry extends Disposable implements ICcideModifiedEntr
 	private readonly _state = observableValue<'modified' | 'accepted' | 'rejected'>(this, 'modified');
 	readonly state: IObservable<'modified' | 'accepted' | 'rejected'> = this._state;
 
+	private readonly _originalContent: string;
+	get originalContent(): string { return this._originalContent; }
+
 	constructor(
 		originalURI: URI,
 		modifiedContent: string,
@@ -50,6 +53,8 @@ export class CcideModifiedEntry extends Disposable implements ICcideModifiedEntr
 	) {
 		super();
 		this.originalURI = originalURI;
+		const origModel = this._modelService.getModel(originalURI);
+		this._originalContent = origModel?.getValue() ?? '';
 		const modifiedURI = URI.parse('ccide://modified/' + originalURI.path);
 		const existing = this._modelService.getModel(modifiedURI);
 		if (existing) {
@@ -92,6 +97,14 @@ export class CcideModifiedEntry extends Disposable implements ICcideModifiedEntr
 		}
 		this._state.set('rejected', undefined);
 	}
+
+	restoreModified(): void {
+		if (this._state.get() !== 'accepted') {
+			return;
+		}
+		this._state.set('modified', undefined);
+		this._computeDiff();
+	}
 }
 
 export class CcideDiffEditorIntegration extends Disposable implements ICcideDiffIntegration {
@@ -118,9 +131,11 @@ export class CcideDiffEditorIntegration extends Disposable implements ICcideDiff
 
 		const sub = autorun((r: IReader) => {
 			const state = entry.state.read(r);
-			if (state === 'accepted' || state === 'rejected') {
+			if (state === 'rejected') {
 				this._entries.delete(key);
 				sub.dispose();
+				this._onActiveEditorChanged();
+			} else if (state === 'accepted') {
 				this._onActiveEditorChanged();
 			}
 		});
@@ -172,8 +187,9 @@ export class CcideDiffEditorIntegration extends Disposable implements ICcideDiff
 		}));
 
 		store.add(autorun((r: IReader) => {
+			const state = entry.state.read(r);
 			const diff = entry.diffInfo.read(r);
-			if (!diff) {
+			if (!diff || state !== 'modified') {
 				diffVisualDecorations.clear();
 				return;
 			}
@@ -189,6 +205,18 @@ export class CcideDiffEditorIntegration extends Disposable implements ICcideDiff
 
 			this._renderDiff(editor, entry, diff, diffVisualDecorations, viewZoneIds, hunkWidgets);
 		}));
+
+		const model = editor.getModel();
+		if (model) {
+			store.add(model.onDidChangeContent(() => {
+				if (entry.state.get() === 'accepted') {
+					const currentContent = model.getValue();
+					if (currentContent === entry.originalContent) {
+						entry.restoreModified();
+					}
+				}
+			}));
+		}
 	}
 
 	private _renderDiff(
@@ -317,42 +345,6 @@ export class CcideDiffEditorIntegration extends Disposable implements ICcideDiff
 			decoCollection.set(visualDecorations);
 		});
 
-		const hunkDecoCollection = editor.createDecorationsCollection(
-			diff.changes.map((c: DetailedLineRangeMapping) => ({
-				range: c.original.toInclusiveRange() ?? new Range(c.original.startLineNumber, 1, c.original.startLineNumber, Number.MAX_SAFE_INTEGER),
-				options: { description: 'ccide-diff-hunk', stickiness: TrackedRangeStickiness.AlwaysGrowsWhenTypingAtEdges },
-			}))
-		);
-
-		const positionObs = observableFromEvent(editor.onDidChangeCursorPosition, () => editor.getPosition());
-		const activeIdx = derived((r: IReader) => {
-			const pos = positionObs.read(r);
-			if (!pos) {
-				return -1;
-			}
-			return hunkDecoCollection.getRanges().findIndex((range: Range) => range.containsPosition(pos));
-		});
-
-		const toggleWidgets = (activeWidget: CcideDiffHunkWidget | undefined) => {
-			const posIdx = activeIdx.get();
-			for (let i = 0; i < hunkWidgets.length; i++) {
-				hunkWidgets[i].toggle(hunkWidgets[i] === activeWidget || i === posIdx);
-			}
-		};
-
-		autorun((r: IReader) => {
-			const idx = activeIdx.read(r);
-			toggleWidgets(hunkWidgets[idx]);
-		});
-
-		editor.onMouseMove(e => {
-			if (e.target.position) {
-				const idx = hunkDecoCollection.getRanges().findIndex((range: Range) => range.containsPosition(e.target.position!));
-				toggleWidgets(hunkWidgets[idx]);
-			} else {
-				toggleWidgets(undefined);
-			}
-		});
 	}
 }
 
@@ -416,10 +408,6 @@ class CcideDiffHunkWidget implements IOverlayWidget {
 		}
 	}
 
-	toggle(show: boolean): void {
-		this._domNode.classList.toggle('hover', show);
-		this._layout();
-	}
 
 	getId(): string {
 		return this._id;

@@ -38,8 +38,10 @@ export interface ICcideModifiedEntry {
 	readonly modifiedModel: ITextModel;
 	readonly diffInfo: IObservable<IDocumentDiff | null>;
 	readonly state: IObservable<'modified' | 'accepted' | 'rejected'>;
+	readonly originalContent: string;
 	accept(): void;
 	reject(): void;
+	restoreModified(): void;
 }
 
 export interface ICcideDiffIntegration {

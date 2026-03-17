@@ -266,7 +266,7 @@
 }
 
 .ccide-diff-hunk-widget {
-	display: none;
+	display: flex;
 	gap: 4px;
 	padding: 2px 4px;
 	border-radius: 4px;
@@ -274,10 +274,6 @@
 	border: 1px solid var(--vscode-widget-border);
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
 	z-index: 10;
-}
-
-.ccide-diff-hunk-widget.hover {
-	display: flex;
 }
 
 .ccide-hunk-btn {
