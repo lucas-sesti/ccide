@@ -4,6 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
+import { CancellationToken } from '../../../../base/common/cancellation.js';
+import { CancellationError } from '../../../../base/common/errors.js';
 import { CcideModel, CcideStreamLine } from '../common/ccide.js';
 import { IClaudeCliService } from '../common/ccideCliService.js';
 import { ipcRenderer } from '../../../../base/parts/sandbox/electron-browser/globals.js';
@@ -83,8 +85,33 @@ class ClaudeCliService implements IClaudeCliService {
 		};
 	}
 
-	async run(prompt: string, model: CcideModel, cwd: string): Promise<string> {
-		return ipcRenderer.invoke('vscode:ccide-cli-run', prompt, model as string, cwd) as Promise<string>;
+	async run(prompt: string, model: CcideModel, cwd: string, token?: CancellationToken): Promise<string> {
+		return new Promise<string>((resolve, reject) => {
+			let settled = false;
+
+			const cancelListener = token?.onCancellationRequested(() => {
+				if (settled) { return; }
+				settled = true;
+				cancelListener?.dispose();
+				ipcRenderer.invoke('vscode:ccide-cli-run-cancel', cwd);
+				reject(new CancellationError());
+			});
+
+			ipcRenderer.invoke('vscode:ccide-cli-run', prompt, model as string, cwd).then(
+				result => {
+					if (settled) { return; }
+					settled = true;
+					cancelListener?.dispose();
+					resolve(result as string);
+				},
+				err => {
+					if (settled) { return; }
+					settled = true;
+					cancelListener?.dispose();
+					reject(err);
+				}
+			);
+		});
 	}
 }
 
