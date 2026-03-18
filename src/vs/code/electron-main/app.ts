@@ -810,7 +810,10 @@ export class CodeApplication extends Disposable {
 					let result = "";
 					let buffer = "";
 
-					this.logService.info('[ccide-cli-run] Spawning claude process for cwd:', cwd);
+					this.logService.info(
+						"[ccide-cli-run] Spawning claude process for cwd:",
+						cwd,
+					);
 
 					const proc = cpSpawn(
 						"claude",
@@ -832,12 +835,19 @@ export class CodeApplication extends Disposable {
 					ccideRunProcesses.set(cwd, proc);
 
 					const timeout = setTimeout(() => {
-						if (settled) { return; }
+						if (settled) {
+							return;
+						}
 						settled = true;
 						ccideRunProcesses.delete(cwd);
 						proc.kill();
-						this.logService.info('[ccide-cli-run] Timeout triggered for cwd:', cwd);
-						reject(new Error('Generate Commit Message timed out after 60 seconds'));
+						this.logService.info(
+							"[ccide-cli-run] Timeout triggered for cwd:",
+							cwd,
+						);
+						reject(
+							new Error("Generate Commit Message timed out after 60 seconds"),
+						);
 					}, 60_000);
 
 					proc.stdout.on("data", (chunk: Buffer) => {
@@ -855,7 +865,10 @@ export class CodeApplication extends Disposable {
 									result?: string;
 								};
 								if (parsed.type === "result" && parsed.result) {
-									this.logService.info('[ccide-cli-run] Received result line for cwd:', cwd);
+									this.logService.info(
+										"[ccide-cli-run] Received result line for cwd:",
+										cwd,
+									);
 									result = parsed.result;
 								}
 							} catch {
@@ -868,19 +881,32 @@ export class CodeApplication extends Disposable {
 						stderrOutput += chunk.toString("utf-8");
 					});
 					proc.on("error", (err) => {
-						if (settled) { return; }
+						if (settled) {
+							return;
+						}
 						settled = true;
 						clearTimeout(timeout);
 						ccideRunProcesses.delete(cwd);
-						this.logService.info('[ccide-cli-run] Process error for cwd:', cwd, err.message);
+						this.logService.info(
+							"[ccide-cli-run] Process error for cwd:",
+							cwd,
+							err.message,
+						);
 						reject(err);
 					});
 					proc.on("close", (code) => {
-						if (settled) { return; }
+						if (settled) {
+							return;
+						}
 						settled = true;
 						clearTimeout(timeout);
 						ccideRunProcesses.delete(cwd);
-						this.logService.info('[ccide-cli-run] Process closed with code:', code, 'for cwd:', cwd);
+						this.logService.info(
+							"[ccide-cli-run] Process closed with code:",
+							code,
+							"for cwd:",
+							cwd,
+						);
 						if (code !== 0) {
 							const detail = stderrOutput.trim();
 							const err = new Error(
@@ -902,7 +928,10 @@ export class CodeApplication extends Disposable {
 			async (_event, cwd: string): Promise<void> => {
 				const proc = ccideRunProcesses.get(cwd);
 				if (proc) {
-					this.logService.info('[ccide-cli-run-cancel] Cancelling process for cwd:', cwd);
+					this.logService.info(
+						"[ccide-cli-run-cancel] Cancelling process for cwd:",
+						cwd,
+					);
 					proc.kill();
 					ccideRunProcesses.delete(cwd);
 				}
@@ -1015,13 +1044,18 @@ export class CodeApplication extends Disposable {
 			"vscode:ccide-git-diff",
 			(_event, cwd: string): Promise<string> => {
 				return new Promise<string>((resolve, reject) => {
-					cpExecFile("git", ["diff", "HEAD"], { cwd, maxBuffer: 10 * 1024 * 1024 }, (err, stdout) => {
-						if (err) {
-							reject(err);
-						} else {
-							resolve(stdout);
-						}
-					});
+					cpExecFile(
+						"git",
+						["diff", "HEAD"],
+						{ cwd, maxBuffer: 10 * 1024 * 1024 },
+						(err, stdout) => {
+							if (err) {
+								reject(err);
+							} else {
+								resolve(stdout);
+							}
+						},
+					);
 				});
 			},
 		);

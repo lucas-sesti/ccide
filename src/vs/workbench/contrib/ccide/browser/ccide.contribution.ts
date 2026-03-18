@@ -6,8 +6,8 @@
 // Configuration
 import '../common/ccideConfiguration.js';
 
-// Chat view (registers ViewContainer + View)
-import './chat/ccideChatViewPane.js';
+// Chat agent (registers CCIDE as a native Chat participant)
+import './chat/ccideChatAgent.js';
 
 // Inline completions
 import { EditorContributionInstantiation } from '../../../../editor/browser/editorExtensions.js';

@@ -266,38 +266,59 @@
 }
 
 .ccide-diff-hunk-widget {
-	display: flex;
-	gap: 4px;
-	padding: 2px 4px;
-	border-radius: 4px;
-	background: var(--vscode-editor-background);
-	border: 1px solid var(--vscode-widget-border);
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+	position: absolute;
+    display: flex;
+    top: 256px;
+    left: 345px;
+    background: var(--vscode-quickInput-background);
+    padding: 3px;
+    border-radius: 7px;
+    white-space: nowrap;
+    z-index: 1;
+    border: .5px solid var(--vscode-commandCenter-activeBorder);
+}
+
+.ccide-diff-hunk-widget.inline {
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 	z-index: 10;
 }
 
+.ccide-diff-hunk-widget.floating {
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+	z-index: 20;
+}
+
 .ccide-hunk-btn {
-	padding: 2px 8px;
+	color: var(--vscode-button-foreground);
+	outline: none;
 	border: none;
-	border-radius: 2px;
+	padding: 3px 8px;
+	border-radius: 4px;
 	cursor: pointer;
-	font-size: 11px;
 }
 
 .ccide-hunk-accept {
-	background: var(--vscode-button-background);
-	color: var(--vscode-button-foreground);
+	background: #3a924d;
+	margin-right: 4px;
 }
 
 .ccide-hunk-accept:hover {
-	background: var(--vscode-button-hoverBackground);
+	background: #42a657;
+	margin-right: 4px;
 }
 
 .ccide-hunk-reject {
-	background: var(--vscode-button-secondaryBackground);
-	color: var(--vscode-button-secondaryForeground);
+	background: transparent;
 }
 
 .ccide-hunk-reject:hover {
-	background: var(--vscode-button-secondaryHoverBackground);
+	background-color: #80808040;
+}
+
+.shortcut-label--reject {
+	margin-left: 5px;
+}
+
+.shortcut-label {
+	opacity: .5;
 }

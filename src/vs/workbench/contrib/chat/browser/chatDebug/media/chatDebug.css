@@ -624,6 +624,7 @@
 	color: var(--vscode-foreground);
 	cursor: pointer;
 }
+
 .chat-debug-message-section-header:hover {
 	background: var(--vscode-list-hoverBackground);
 }

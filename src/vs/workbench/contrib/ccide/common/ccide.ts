@@ -10,15 +10,21 @@ import { IDocumentDiff } from '../../../../editor/common/diff/documentDiffProvid
 import { ITextModel } from '../../../../editor/common/model.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
 
-export const CCIDE_VIEW_CONTAINER_ID = 'workbench.view.ccide';
-export const CCIDE_CHAT_VIEW_ID = 'workbench.view.ccide.chat';
-
 export const CCIDE_CONTEXT_HAS_ENTRY = new RawContextKey<boolean>('ccide.hasEntry', false);
 
 export const enum CcideModel {
 	Sonnet = 'claude-sonnet-4-6',
 	Opus = 'claude-opus-4-6',
 	Haiku = 'claude-haiku-4-5-20251001',
+}
+
+export function resolveCcideModel(configValue: string | undefined): CcideModel {
+	switch (configValue) {
+		case 'opus': return CcideModel.Opus;
+		case 'haiku': return CcideModel.Haiku;
+		case 'sonnet':
+		default: return CcideModel.Sonnet;
+	}
 }
 
 export type CcideToolResultBlock = {
@@ -45,6 +51,7 @@ export interface ICcideModifiedEntry {
 }
 
 export interface ICcideDiffIntegration {
+	readonly _serviceBrand: undefined;
 	registerEntry(entry: ICcideModifiedEntry): void;
 }
 
